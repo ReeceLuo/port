@@ -1,0 +1,93 @@
+---
+/**
+ * "Bonfire of Dreams": Berserk fanart as an animated ASCII Magic piece, drawn in the
+ * halftone dots look (dot-size 40, density 163), the same way <ascii-art> plays
+ * cliff-lighthouse-night. The piece is local (src/ascii/pieces), so it is played with
+ * the package's player instead of the CDN element, which only loads library slugs.
+ *
+ * variant "full": the whole piece (the page footer).
+ * variant "crown": the band for the top of the page (a canopy hanging from the top-left,
+ * sky and stars elsewhere, thinning downward). It plays the crown grid and crops it to
+ * that band, so its dots match the footer's.
+ */
+import { meta, EXT } from '@/ascii/pieces/bonfire-of-dreams.js';
+
+interface Props {
+  /** Dot size, 25 to 120 (the dot-size attribute). */
+  dotSize?: number;
+  /** Dot spacing, 40 to 250 (the density attribute). */
+  density?: number;
+  variant?: 'full' | 'crown';
+  class?: string;
+}
+const { dotSize = 40, density = 163, variant = 'full', class: cls } = Astro.props;
+const label = 'Bonfire of Dreams: a bandaged swordsman resting under a great tree beneath a pulsing starry sky, animated ASCII art';
+---
+
+{variant === 'full' ? (
+  <figure class:list={['bonfire', cls]} role="img" aria-label={label} data-variant="full">
+    <pre aria-hidden="true" data-dot-size={dotSize} data-density={density}></pre>
+  </figure>
+) : (
+  <div class:list={['bonfire-crown', cls]} aria-hidden="true" style={`--crown-aspect: ${meta.cols} / ${EXT}`}>
+    <figure class="bonfire" data-variant="crown">
+      <pre data-dot-size={dotSize} data-density={density}></pre>
+    </figure>
+  </div>
+)}
+
+<script>
+  import { play } from 'ascii-magic-art/runtime/player.js';
+  import { CELL_W } from 'ascii-magic-art/runtime/canvas.js';
+  import * as full from '@/ascii/pieces/bonfire-of-dreams.js';
+  import * as crown from '@/ascii/pieces/bonfire-of-dreams-crown.js';
+
+  for (const fig of document.querySelectorAll<HTMLElement>('figure.bonfire')) {
+    const pre = fig.querySelector('pre');
+    if (!pre) continue;
+    const piece = fig.dataset.variant === 'crown' ? crown : full;
+    // The player sizes cells from the <pre>'s font size, so pick the font size
+    // that makes the 192-column picture exactly as wide as its box.
+    const fit = () => {
+      pre.style.fontSize = `${fig.clientWidth / (piece.meta.cols * CELL_W)}px`;
+    };
+    fit();
+    new ResizeObserver(fit).observe(fig);
+    play(pre, piece, {
+      look: {
+        look: 'dots',
+        size: Number(pre.dataset.dotSize) / 100,
+        density: Number(pre.dataset.density) / 100,
+      },
+    });
+  }
+</script>
+
+<style>
+  .bonfire {
+    margin: 0;
+    /* as wide as its container; the height follows from the piece's grid (meta.cols x meta.rows) */
+    width: 100%;
+    overflow: hidden;
+  }
+  .bonfire pre {
+    margin: 0;
+    font-family: Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
+    letter-spacing: 0;
+    white-space: pre;
+    color: #e4e4e7;
+  }
+  /* the crown: a window onto the crown grid's first EXT rows (its band) */
+  .bonfire-crown {
+    position: relative;
+    width: 100%;
+    aspect-ratio: var(--crown-aspect);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .bonfire-crown .bonfire {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+</style>

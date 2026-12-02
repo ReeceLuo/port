@@ -1,0 +1,119 @@
+---
+import Base from '@/layouts/Base.astro';
+import SiteNav from '@/components/SiteNav.astro';
+import BonfireOfDreams from '@/components/BonfireOfDreams.astro';
+import LeetCodeGraph from '@/components/LeetCodeGraph.astro';
+import { meta } from '@/ascii/pieces/bonfire-of-dreams.js';
+import { site } from '@/data/site';
+
+/*
+ * One black page: the content on top, the "Bonfire of Dreams" piece as its footer. The
+ * piece's canopy and sky disperse upward into the same black, so the two read as one.
+ */
+// the black content area is at least 35% as tall as the art (same width, 35% of its rows)
+const topRatio = (meta.rows * 0.35) / meta.cols;
+
+---
+
+<Base background={false}>
+  <!-- a band of the art along the top edge: canopy at top left, sky and stars thinning downward -->
+  <BonfireOfDreams variant="crown" class="crown" dotSize={40} density={163} />
+  <div class="top" style={`--top-ratio: ${topRatio}`}>
+    <SiteNav />
+
+    <section id="panel-home" role="tabpanel" aria-labelledby="tab-home">
+      <p>
+        I grew up in Portland, Oregon and am a junior studying computer science at 
+        Vanderbilt. I will be a SWE intern at Capital One next summer.
+      </p>
+      <br>
+      <p>
+        Previously:<br>
+          - License infrastructure @ Viasat<br>
+          - MCP servers @ X-Analytics
+      </p>
+    </section>
+
+    <section id="panel-projects" role="tabpanel" aria-labelledby="tab-projects">
+      <p>
+        <a href="https://github.com/ReeceLuo/cf_ai_archetype" target="_blank" rel="noopener noreferrer">Archetype</a><br>
+        A film recommendation app that matches your personality and MBTI type to movie
+        characters, using semantic search over 1,200+ films on Cloudflare Vectorize.
+      </p>
+      <br>
+      <p>
+        <a href="https://reeceluo.vercel.app/" target="_blank" rel="noopener noreferrer">reeceluo.vercel.app</a><br>
+        My previous Next.js portfolio.
+      </p>
+    </section>
+
+    <section id="panel-learning" role="tabpanel" aria-labelledby="tab-learning">
+      <LeetCodeGraph username={site.leetcode} />
+    </section>
+
+    <section id="panel-contact" role="tabpanel" aria-labelledby="tab-contact">
+      <ul class="contact">
+        <li><span>Email</span><a href={`mailto:${site.email}`}>{site.email}</a></li>
+        {site.links.map((l) => (
+          <li><span>{l.label}</span><a href={l.href} target="_blank" rel="noopener noreferrer">{l.href.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}</a></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+
+  <footer class="art-footer">
+    <BonfireOfDreams dotSize={40} density={163} />
+  </footer>
+</Base>
+
+<style is:global>
+  html, body { background: #000; }
+  body { color: #fff; }
+  main.content { width: 100%; position: relative; }
+  /* behind the content, pinned to the top of the page */
+  .crown { position: absolute !important; top: 0; left: 0; z-index: 0; }
+</style>
+
+<style>
+  .top {
+    /* the art is 100vw wide, so this tracks its height at any width */
+    min-height: calc(100vw * var(--top-ratio));
+    /* Start the nav where the top band has thinned out in the middle: about 22 of the
+       band's rows down (one row is 1/192 of the page width), so it scales with the art. */
+    padding-top: calc(100vw * 22 / 192);
+    /* the middle 40% of the screen; full width less a gutter on phones */
+    width: 40%;
+    margin-inline: auto;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
+  section {
+    padding-block: 2rem 0;
+  }
+  /* a project's name: a white link above its description */
+  /* always full white (visited, hovered, clicked too); hover just underlines it */
+  p > a, p > a:visited, p > a:active { color: #fff; opacity: 1; text-decoration: none; font-weight: 500; }
+  p > a:hover, p > a:focus-visible { color: #fff; text-decoration: underline; text-decoration-color: #fff; text-underline-offset: 3px; }
+  .contact {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .contact li { display: flex; gap: 1rem; }
+  .contact span { width: 5rem; flex: none; color: rgb(255 255 255 / 0.5); }
+  .contact a { color: #fff; text-decoration: none; }
+  .contact a:hover, .contact a:focus-visible { color: #fff; opacity: 0.6; }
+  /* only the open tab's panel shows */
+  section[hidden] { display: none; }
+  p {
+    margin: 0;
+    color: rgb(255 255 255 / 0.7);
+  }
+  @media (max-width: 720px) {
+    .top { width: calc(100% - 3rem); }
+  }
+  .art-footer { display: block; }
+</style>

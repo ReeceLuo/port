@@ -1,0 +1,15 @@
+---
+interface Props { id: string; title: string }
+const { id, title } = Astro.props;
+---
+
+<section id={id} aria-labelledby={`${id}-h`}>
+  <h2 id={`${id}-h`}><span aria-hidden="true">## </span>{title}</h2>
+  <slot />
+</section>
+
+<style>
+  section { padding-block: var(--space-l); }
+  h2 { font-family: var(--font-mono); font-size: var(--step-1); color: var(--fg); }
+  h2 span { color: var(--accent); }
+</style>

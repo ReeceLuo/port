@@ -1,0 +1,12 @@
+---
+import { site } from '@/data/site';
+const year = new Date().getFullYear();
+---
+
+<footer>
+  <p>© {year} {site.name}</p>
+</footer>
+
+<style>
+  footer { padding-block: var(--space-l); color: var(--muted); font-family: var(--font-mono); font-size: var(--step--1); }
+</style>

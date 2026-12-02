@@ -1,0 +1,104 @@
+---
+import { site } from '@/data/site';
+
+/**
+ * Name on the left, tabs on the right. Each tab shows its panel (id "panel-<tab>") and
+ * hides the others, in place: the page doesn't scroll. The URL hash follows the tab, so
+ * /#projects opens on Projects; panels are deliberately not id'd "projects" etc., so the
+ * browser has no anchor to jump to. Without JavaScript every panel stays visible.
+ */
+const tabs = [
+  { label: 'Home', id: 'home' },
+  { label: 'Projects', id: 'projects' },
+  { label: 'Learning', id: 'learning' },
+  { label: 'Contact', id: 'contact' },
+];
+---
+
+<nav class="site-nav" aria-label="Main">
+  <a class="name" href="#home" data-tab="home">{site.name}</a>
+  <ul role="tablist" aria-label="Sections">
+    {tabs.map((t, i) => (
+      <li role="presentation">
+        <a
+          href={`#${t.id}`}
+          id={`tab-${t.id}`}
+          role="tab"
+          data-tab={t.id}
+          aria-controls={`panel-${t.id}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}>{t.label}</a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<script>
+  const tabs = [...document.querySelectorAll<HTMLAnchorElement>('.site-nav [role="tab"]')];
+  const ids = tabs.map((t) => t.dataset.tab!);
+  const panels = ids.map((id) => document.getElementById(`panel-${id}`)).filter((p): p is HTMLElement => !!p);
+
+  const show = (id: string, focus = false) => {
+    if (!ids.includes(id)) id = ids[0];
+    for (const t of tabs) {
+      const on = t.dataset.tab === id;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus();
+    }
+    for (const p of panels) p.hidden = p.id !== `panel-${id}`;
+    // keep the hash in step without jumping the page to the panel
+    history.replaceState(null, '', id === ids[0] ? location.pathname + location.search : `#${id}`);
+  };
+
+  for (const el of document.querySelectorAll<HTMLAnchorElement>('.site-nav [data-tab]')) {
+    el.addEventListener('click', (e) => { e.preventDefault(); show(el.dataset.tab!); });
+  }
+  // arrow keys move between tabs, as in any tab list
+  for (const [i, t] of tabs.entries()) {
+    t.addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      show(ids[(i + step + ids.length) % ids.length], true);
+    });
+  }
+  show(location.hash.slice(1));
+  // a changed hash (a typed or pasted link, back/forward) switches tabs too
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+</script>
+
+<style>
+  .site-nav {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 0.25rem 1.75rem;
+  }
+  .name {
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  ul {
+    display: flex;
+    gap: 1.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.95rem;
+  }
+  a {
+    color: #fff;
+    text-decoration: none;
+  }
+  /* the open tab is full white, the others a step back */
+  [role='tab'][aria-selected='false'] { opacity: 0.55; }
+  a:hover,
+  a:focus-visible {
+    color: #fff;
+    opacity: 1;
+  }
+  .name:hover { opacity: 0.6; }
+</style>

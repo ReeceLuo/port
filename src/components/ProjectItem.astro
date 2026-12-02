@@ -1,0 +1,12 @@
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props { entry: CollectionEntry<'projects'> }
+const { title, summary, url, repo, tags } = Astro.props.entry.data;
+---
+
+<article class="card">
+  <h3>{url ? <a href={url}>{title}</a> : title}</h3>
+  <p>{summary}</p>
+  {repo && <p class="meta"><a href={repo}>source →</a></p>}
+  {tags.length > 0 && <ul class="tags">{tags.map((t) => <li>{t}</li>)}</ul>}
+</article>

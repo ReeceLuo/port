@@ -1,0 +1,25 @@
+---
+import { site } from '@/data/site';
+---
+
+<header class="hero">
+  <h1>{site.name}</h1>
+  <p class="title">{site.title}</p>
+  <p class="tagline">{site.tagline}</p>
+  <nav aria-label="Links">
+    <ul class="links">
+      {site.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+      <li><a href={`mailto:${site.email}`}>Email</a></li>
+    </ul>
+  </nav>
+</header>
+
+<style>
+  .hero { padding-block: var(--space-xl) var(--space-l); }
+  h1 { font-size: var(--step-4); line-height: 1; margin: 0; letter-spacing: -0.02em; }
+  .title { color: var(--accent); font-family: var(--font-mono); margin-top: var(--space-xs); }
+  .tagline { color: var(--muted); max-width: 50ch; }
+  .links { display: flex; flex-wrap: wrap; gap: var(--space-s); list-style: none; padding: 0; font-family: var(--font-mono); }
+  .links a::before { content: '['; color: var(--muted); }
+  .links a::after { content: ']'; color: var(--muted); }
+</style>

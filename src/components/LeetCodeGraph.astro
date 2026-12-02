@@ -1,0 +1,100 @@
+---
+/**
+ * LeetCode contribution graph: the past year of submissions as a grid of dots, one per
+ * day (weeks across, Sunday to Saturday down), coloured on the classic contribution-graph
+ * green scale (dark grey for none, deeper to brighter green for busier days). A link to
+ * the profile sits above it, styled like a project name.
+ *
+ * The data is fetched from LeetCode's GraphQL API when the site is built, not in the
+ * visitor's browser (LeetCode doesn't allow that), so the graph updates on each rebuild.
+ * The API is unofficial; if the fetch fails, the build still succeeds and the graph is
+ * replaced by a link to the profile.
+ */
+interface Props {
+  username: string;
+}
+const { username } = Astro.props;
+const profile = `https://leetcode.com/u/${username}/`;
+
+const DAY = 86_400_000;
+let counts: Map<number, number> | null = null; // UTC day start (ms) -> submissions
+try {
+  const res = await fetch('https://leetcode.com/graphql', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Referer: 'https://leetcode.com' },
+    body: JSON.stringify({
+      query: 'query($username: String!) { matchedUser(username: $username) { userCalendar { submissionCalendar } } }',
+      variables: { username },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const json = await res.json();
+  const raw: Record<string, number> = JSON.parse(json.data.matchedUser.userCalendar.submissionCalendar);
+  counts = new Map(Object.entries(raw).map(([ts, n]) => [Number(ts) * 1000, n]));
+} catch (err) {
+  console.warn(`[leetcode] couldn't fetch the submission calendar for ${username}:`, err);
+}
+
+// 53 weeks ending with the current one; columns are weeks, rows Sunday (0) to Saturday (6)
+const WEEKS = 53;
+const today = Math.floor(Date.now() / DAY) * DAY;
+const start = today - (WEEKS - 1) * 7 * DAY - new Date(today).getUTCDay() * DAY;
+const days: { t: number; n: number; col: number; row: number }[] = [];
+for (let t = start; t <= today; t += DAY) {
+  const i = Math.round((t - start) / DAY);
+  days.push({ t, n: counts?.get(t) ?? 0, col: Math.floor(i / 7), row: i % 7 });
+}
+const total = days.reduce((s, d) => s + d.n, 0);
+const active = days.filter((d) => d.n > 0).length;
+
+// colour by how busy the day was: the classic contribution-graph greens
+const level = (n: number) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 10 ? 3 : 4);
+const GREEN = ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'];
+const RADIUS = 4.2;
+
+// month labels above the first week that starts in each month
+const months: { col: number; label: string }[] = [];
+for (let col = 0; col < WEEKS; col++) {
+  const d = new Date(start + col * 7 * DAY);
+  const prev = new Date(start + (col - 1) * 7 * DAY);
+  if (col === 0 || d.getUTCMonth() !== prev.getUTCMonth()) {
+    months.push({ col, label: d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }) });
+  }
+}
+if (months.length > 1 && months[1].col - months[0].col < 3) months.shift(); // no cramped first label
+
+const CELL = 11, TOP = 14;
+const width = WEEKS * CELL, height = TOP + 7 * CELL;
+const fmt = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+---
+
+{counts ? (
+  <figure class="lc">
+    <a class="name" href={profile} target="_blank" rel="noopener noreferrer">LeetCode</a>
+    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`LeetCode submissions over the past year: ${total} submissions on ${active} days`}>
+      {months.map((m) => <text x={m.col * CELL + 1} y="9">{m.label}</text>)}
+      {days.map((d) => (
+        <circle cx={d.col * CELL + CELL / 2} cy={TOP + d.row * CELL + CELL / 2} r={RADIUS} style={`fill: ${GREEN[level(d.n)]}`}>
+          <title>{d.n === 0 ? 'No submissions' : `${d.n} submission${d.n === 1 ? '' : 's'}`} on {fmt(d.t)}</title>
+        </circle>
+      ))}
+    </svg>
+    <figcaption>{total} submissions in the past year · {active} active days</figcaption>
+  </figure>
+) : (
+  <p><a href={profile} target="_blank" rel="noopener noreferrer">LeetCode profile</a></p>
+)}
+
+<style>
+  .lc { margin: 0; }
+  .name { display: inline-block; margin-bottom: 0.5rem; font-weight: 500; }
+  svg { display: block; width: 100%; height: auto; }
+  text { fill: rgb(255 255 255 / 0.5); font-size: 7.5px; font-family: inherit; }
+  figcaption {
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    color: rgb(255 255 255 / 0.5);
+  }
+  a, a:visited { color: #fff; text-decoration: none; }
+  a:hover, a:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+</style>

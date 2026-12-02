@@ -1,0 +1,51 @@
+---
+/**
+ * Fixed, full-viewport canvas behind the page. aria-hidden + pointer-events:none
+ * so it never interferes with reading, selection, or screen readers.
+ * The script is bundled by Astro and loads after first paint.
+ */
+interface Props {
+  scene?: string;
+  fps?: number;
+  fontSize?: number;
+}
+const { scene = 'plasma', fps = 24, fontSize = 14 } = Astro.props;
+---
+
+<canvas
+  class="ascii-bg"
+  aria-hidden="true"
+  data-scene={scene}
+  data-fps={fps}
+  data-font-size={fontSize}></canvas>
+
+<script>
+  import { AsciiEngine } from '@/ascii/engine';
+  import { scenes } from '@/ascii/scenes';
+  import { RAMPS } from '@/ascii/ramps';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('canvas.ascii-bg');
+  if (canvas) {
+    const make = scenes[canvas.dataset.scene ?? 'plasma'] ?? scenes.plasma;
+    const engine = new AsciiEngine(canvas, make(), {
+      fps: Number(canvas.dataset.fps),
+      fontSize: Number(canvas.dataset.fontSize),
+      ramp: RAMPS.classic,
+    });
+    // Defer until idle so the background never competes with first paint.
+    const start = () => engine.mount().catch((err) => console.warn('[ascii]', err));
+    'requestIdleCallback' in window ? requestIdleCallback(start) : setTimeout(start, 1);
+  }
+</script>
+
+<style>
+  .ascii-bg {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--ascii-opacity);
+  }
+</style>

@@ -21,6 +21,9 @@ const topRatio = (meta.rows * 0.35) / meta.cols;
   <div class="top" style={`--top-ratio: ${topRatio}`}>
     <SiteNav />
 
+    <!-- every panel shares one grid cell, so the area is always as tall as the tallest
+         panel and switching tabs never moves the art below -->
+    <div class="panels">
     <section id="panel-home" role="tabpanel" aria-labelledby="tab-home">
       <p>
         I grew up in Portland, Oregon and am a junior studying computer science at 
@@ -42,7 +45,7 @@ const topRatio = (meta.rows * 0.35) / meta.cols;
       </p>
       <br>
       <p>
-        <a href="https://reeceluo.vercel.app/" target="_blank" rel="noopener noreferrer">reeceluo.vercel.app</a><br>
+        <a href="https://reeceluo1.vercel.app/" target="_blank" rel="noopener noreferrer">reeceluo1.vercel.app</a><br>
         My previous Next.js portfolio.
       </p>
     </section>
@@ -59,6 +62,7 @@ const topRatio = (meta.rows * 0.35) / meta.cols;
         ))}
       </ul>
     </section>
+    </div>
   </div>
 
   <footer class="art-footer">
@@ -106,8 +110,10 @@ const topRatio = (meta.rows * 0.35) / meta.cols;
   .contact span { width: 5rem; flex: none; color: rgb(255 255 255 / 0.5); }
   .contact a { color: #fff; text-decoration: none; }
   .contact a:hover, .contact a:focus-visible { color: #fff; opacity: 0.6; }
-  /* only the open tab's panel shows */
-  section[hidden] { display: none; }
+  .panels { display: grid; }
+  .panels > section { grid-area: 1 / 1; }
+  /* only the open tab's panel shows, but the hidden ones still hold their space */
+  .panels > section[hidden] { display: block; visibility: hidden; }
   p {
     margin: 0;
     color: rgb(255 255 255 / 0.7);

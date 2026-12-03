@@ -1,0 +1,19 @@
+# Rebuilds the site on Vercel once a day so the LeetCode graph (fetched at build time)
+# stays current. The deploy hook URL lives in the VERCEL_DEPLOY_HOOK repository secret.
+name: Daily rebuild
+
+on:
+  schedule:
+    - cron: '0 8 * * *' # 08:00 UTC daily (midnight/1am Pacific)
+  workflow_dispatch: # also runnable by hand from the Actions tab
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel deploy hook
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "VERCEL_DEPLOY_HOOK secret is not set" >&2; exit 1; fi
+          curl -fsS -X POST "$HOOK"
